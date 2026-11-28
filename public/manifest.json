@@ -1,0 +1,27 @@
+{
+  "name": "JogGing - Jogja Plogging",
+  "short_name": "JogGing",
+  "description": "Ekosistem plogging berkelanjutan Daerah Istimewa Yogyakarta berbasis Smart IoT Drop-Box dan jaringan mitra DIY.",
+  "start_url": "/welcome",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#10B981",
+  "lang": "id-ID",
+  "categories": ["health", "fitness", "lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "/images/logo-jogging.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/logo-jogging.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

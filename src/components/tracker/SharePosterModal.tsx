@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Download, Share2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  Flame,
+  Home,
+  MessageCircle,
+  Share2,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatNumberId, formatWibDate } from "@/lib/formatters";
 
 export interface SharePosterData {
@@ -21,6 +34,8 @@ export interface SharePosterData {
   dropOffName: string;
   routeLatLngs: [number, number][];
   dateIso: string;
+  hasVest?: boolean;
+  passedHotspot?: boolean;
 }
 
 interface SharePosterModalProps {
@@ -32,6 +47,28 @@ interface SharePosterModalProps {
 export function SharePosterModal({ open, onOpenChange, data }: SharePosterModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
+  const [copiedText, setCopiedText] = useState(false);
+
+  const summaryText = useMemo(() => {
+    if (!data) return "";
+    const bonuses: string[] = [];
+    if (data.hasVest) bonuses.push("Vest +10%");
+    if (data.passedHotspot) bonuses.push("Hotspot 1,5x");
+
+    const lines = [
+      `Rekap Sesi Plogging JogGing DIY (${formatWibDate(data.dateIso)})`,
+      `Titik Setor: ${data.dropOffName}`,
+      `Jarak Lari: ${formatNumberId(data.distanceKm, 2)} km`,
+      `Sampah Disetor: ${formatNumberId(data.weightKg, 2)} kg`,
+      `Reduksi Karbon: ${formatNumberId(data.co2ReducedKg, 2)} kg CO2e`,
+      `EcoPoints Didapat: +${formatNumberId(data.pointsEarned)} poin`,
+    ];
+    if (bonuses.length > 0) {
+      lines.push(`Bonus Aktif: ${bonuses.join(", ")}`);
+    }
+    lines.push("Lari Sehat, Jogja Bersih. #JogGingDIY");
+    return lines.join("\n");
+  }, [data]);
 
   useEffect(() => {
     if (!open || !data) return;
@@ -45,31 +82,37 @@ export function SharePosterModal({ open, onOpenChange, data }: SharePosterModalP
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // Dark civic night-slate background with coastal accent strip
-      const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
-      grad.addColorStop(0, "#0F172A");
-      grad.addColorStop(0.55, "#0B2938");
-      grad.addColorStop(1, "#064E3B");
-      ctx.fillStyle = grad;
+      // Jeju Coastal Fresh light canvas background
+      ctx.fillStyle = "#F8FAFC";
       ctx.fillRect(0, 0, 1080, 1920);
 
-      // Top brand bar with official JogGing logo
+      // Top coastal gradient header (#10B981 -> #0EA5E9)
+      const headerGrad = ctx.createLinearGradient(0, 0, 1080, 460);
+      headerGrad.addColorStop(0, "#059669");
+      headerGrad.addColorStop(0.55, "#10B981");
+      headerGrad.addColorStop(1, "#0EA5E9");
+      ctx.fillStyle = headerGrad;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 1080, 440, [0, 0, 56, 56]);
+      ctx.fill();
+
+      // Official JogGing logo badge
       ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
-      ctx.roundRect(72, 84, 96, 96, 22);
+      ctx.roundRect(72, 78, 100, 100, 24);
       ctx.fill();
 
       await new Promise<void>((resolve) => {
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.onload = () => {
-          ctx.drawImage(img, 82, 94, 76, 76);
+          ctx.drawImage(img, 84, 90, 76, 76);
           resolve();
         };
         img.onerror = () => {
-          ctx.fillStyle = "#10B981";
-          ctx.font = "800 36px sans-serif";
-          ctx.fillText("JG", 96, 146);
+          ctx.fillStyle = "#059669";
+          ctx.font = "800 38px sans-serif";
+          ctx.fillText("JG", 96, 144);
           resolve();
         };
         img.src = "/images/logo-jogging.png";
@@ -78,25 +121,56 @@ export function SharePosterModal({ open, onOpenChange, data }: SharePosterModalP
       if (cancelled) return;
 
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 48px sans-serif";
-      ctx.fillText("JogGing", 192, 134);
-      ctx.fillStyle = "#94A3B8";
+      ctx.font = "800 52px sans-serif";
+      ctx.fillText("JogGing", 196, 128);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
       ctx.font = "600 28px sans-serif";
-      ctx.fillText("Jogja Plogging • Daerah Istimewa Yogyakarta", 192, 174);
+      ctx.fillText("Jogja Plogging • Daerah Istimewa Yogyakarta", 196, 170);
 
-      // Date & location
-      ctx.fillStyle = "#34D399";
-      ctx.font = "700 30px sans-serif";
-      ctx.fillText(`${formatWibDate(data.dateIso)}  •  ${data.dropOffName}`, 72, 268);
-
-      // Route canvas box
-      ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-      ctx.lineWidth = 3;
+      // Date & drop-off location pill
+      ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
       ctx.beginPath();
-      ctx.roundRect(72, 320, 936, 760, 40);
+      ctx.roundRect(72, 224, 936, 78, 22);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 28px sans-serif";
+      const locText = `${formatWibDate(data.dateIso)}  •  ${data.dropOffName}`;
+      ctx.fillText(locText.slice(0, 54), 102, 273);
+
+      // Active bonus pills on header (Vest +10% / Hotspot 1,5x)
+      let pillX = 72;
+      if (data.hasVest) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.roundRect(pillX, 328, 256, 56, 18);
+        ctx.fill();
+        ctx.fillStyle = "#065F46";
+        ctx.font = "800 26px sans-serif";
+        ctx.fillText("VEST AKTIF +10%", pillX + 24, 365);
+        pillX += 276;
+      }
+      if (data.passedHotspot) {
+        ctx.fillStyle = "#FEF2F2";
+        ctx.beginPath();
+        ctx.roundRect(pillX, 328, 268, 56, 18);
+        ctx.fill();
+        ctx.fillStyle = "#B91C1C";
+        ctx.font = "800 26px sans-serif";
+        ctx.fillText("HOTSPOT 1,5x", pillX + 36, 365);
+      }
+
+      // Route card container
+      ctx.fillStyle = "#FFFFFF";
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(72, 488, 936, 670, 36);
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = "#64748B";
+      ctx.font = "700 24px sans-serif";
+      ctx.fillText("JEJAK RUTE PLOGGING GPS", 116, 546);
 
       // Draw normalized GPS route polyline
       const pts =
@@ -106,7 +180,7 @@ export function SharePosterModal({ open, onOpenChange, data }: SharePosterModalP
               [-7.7956, 110.3695],
               [-7.792, 110.371],
               [-7.788, 110.367],
-              [-7.783, 110.370],
+              [-7.783, 110.37],
             ];
       const lats = pts.map((p) => p[0]);
       const lngs = pts.map((p) => p[1]);
@@ -117,7 +191,7 @@ export function SharePosterModal({ open, onOpenChange, data }: SharePosterModalP
       const spanLat = Math.max(maxLat - minLat, 0.001);
       const spanLng = Math.max(maxLng - minLng, 0.001);
 
-      const mapBox = { x: 152, y: 400, w: 776, h: 600 };
+      const mapBox = { x: 152, y: 600, w: 776, h: 486 };
       const project = (lat: number, lng: number): [number, number] => [
         mapBox.x + ((lng - minLng) / spanLng) * mapBox.w,
         mapBox.y + mapBox.h - ((lat - minLat) / spanLat) * mapBox.h,
@@ -149,41 +223,52 @@ export function SharePosterModal({ open, onOpenChange, data }: SharePosterModalP
       ctx.lineWidth = 6;
       ctx.stroke();
 
-      // Main EcoPoints highlight
+      // EcoPoints highlight card
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 132px sans-serif";
-      ctx.fillText(`+${formatNumberId(data.pointsEarned)}`, 72, 1260);
-      ctx.fillStyle = "#34D399";
-      ctx.font = "700 42px sans-serif";
-      ctx.fillText("ECOPOINTS TERVERIFIKASI", 72, 1320);
+      ctx.strokeStyle = "#10B981";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(72, 1200, 936, 210, 32);
+      ctx.fill();
+      ctx.stroke();
 
-      // 3 Impact Metrics Row
+      ctx.fillStyle = "#64748B";
+      ctx.font = "700 26px sans-serif";
+      ctx.fillText("ECOPOINTS TERVERIFIKASI", 116, 1262);
+      ctx.fillStyle = "#059669";
+      ctx.font = "800 96px sans-serif";
+      ctx.fillText(`+${formatNumberId(data.pointsEarned)} poin`, 116, 1368);
+
+      // 3 Impact Metrics Cards
       const metrics = [
-        { label: "JARAK LARI", value: `${formatNumberId(data.distanceKm, 2)} km` },
-        { label: "SAMPAH DISETOR", value: `${formatNumberId(data.weightKg, 2)} kg` },
-        { label: "REDUKSI CO2e", value: `${formatNumberId(data.co2ReducedKg, 2)} kg` },
+        { label: "JARAK LARI", value: `${formatNumberId(data.distanceKm, 2)} km`, accent: "#0EA5E9" },
+        { label: "SAMPAH", value: `${formatNumberId(data.weightKg, 2)} kg`, accent: "#10B981" },
+        { label: "REDUKSI CO2e", value: `${formatNumberId(data.co2ReducedKg, 2)} kg`, accent: "#0D9488" },
       ];
 
       metrics.forEach((m, idx) => {
         const x = 72 + idx * 320;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-        ctx.beginPath();
-        ctx.roundRect(x, 1410, 296, 220, 28);
-        ctx.fill();
-
-        ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 24px sans-serif";
-        ctx.fillText(m.label, x + 28, 1480);
-
         ctx.fillStyle = "#FFFFFF";
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(x, 1450, 296, 220, 28);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748B";
+        ctx.font = "700 24px sans-serif";
+        ctx.fillText(m.label, x + 28, 1516);
+
+        ctx.fillStyle = m.accent;
         ctx.font = "800 46px sans-serif";
-        ctx.fillText(m.value, x + 28, 1560);
+        ctx.fillText(m.value, x + 28, 1602);
       });
 
-      // Footer
-      ctx.fillStyle = "#CBD5E1";
-      ctx.font = "600 28px sans-serif";
-      ctx.fillText("#JogGingDIY  •  Lari Sehat, Jogja Bersih", 72, 1780);
+      // Civic footer
+      ctx.fillStyle = "#475569";
+      ctx.font = "700 28px sans-serif";
+      ctx.fillText("#JogGingDIY  •  Lari Sehat, Jogja Bersih", 72, 1806);
 
       if (!cancelled) {
         setPosterUrl(canvas.toDataURL("image/png"));
@@ -196,78 +281,179 @@ export function SharePosterModal({ open, onOpenChange, data }: SharePosterModalP
     };
   }, [open, data]);
 
-  const handleDownload = () => {
+  const handleDownloadPoster = () => {
     if (!posterUrl) return;
     const link = document.createElement("a");
     link.href = posterUrl;
-    link.download = `jogging-poster-${Date.now()}.png`;
+    link.download = `jogging-activity-${Date.now()}.png`;
     link.click();
     toast.success("Poster 1080×1920 berhasil diunduh.");
   };
 
-  const handleShare = async () => {
+  const handleSharePoster = async () => {
     if (!canvasRef.current || !data) return;
     try {
       const blob = await new Promise<Blob | null>((resolve) =>
         canvasRef.current?.toBlob(resolve, "image/png"),
       );
       if (blob && navigator.share) {
-        const file = new File([blob], "jogging-session.png", { type: "image/png" });
+        const file = new File([blob], "jogging-activity.png", { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: "Sesi Plogging JogGing DIY",
-            text: `Baru saja setor ${data.weightKg} kg sampah & kurangi ${data.co2ReducedKg} kg CO2e lewat JogGing!`,
+            title: "Aktivitas Plogging JogGing DIY",
+            text: summaryText,
             files: [file],
           });
           return;
         }
       }
-      handleDownload();
+      handleDownloadPoster();
     } catch {
-      handleDownload();
+      handleDownloadPoster();
     }
+  };
+
+  const handleCopyText = async () => {
+    if (!summaryText) return;
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopiedText(true);
+      toast.success("Ringkasan teks disalin ke clipboard.");
+      window.setTimeout(() => setCopiedText(false), 2000);
+    } catch {
+      toast.error("Gagal menyalin teks.");
+    }
+  };
+
+  const handleShareText = async () => {
+    if (!summaryText) return;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: "Rekap Sesi Plogging JogGing",
+          text: summaryText,
+        });
+        return;
+      } catch {
+        // user dismissed or unsupported; fall through to WhatsApp link
+      }
+    }
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(summaryText)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-slate-900 border-slate-800 text-white max-w-sm">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-white">Setoran Terverifikasi</DialogTitle>
-          <DialogDescription className="text-slate-300">
-            Bagikan pencapaian plogging Anda ke Instagram Story atau WhatsApp.
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600" strokeWidth={2.2} aria-hidden="true" />
+            <DialogTitle>Sesi Selesai &amp; Poin Diklaim</DialogTitle>
+          </div>
+          <DialogDescription>
+            Bagikan hasil lari bersih Anda dalam bentuk poster 1080×1920 atau ringkasan teks.
           </DialogDescription>
         </DialogHeader>
 
         <canvas ref={canvasRef} className="hidden" />
 
-        {posterUrl && (
-          <div className="mx-auto w-full max-w-[240px] overflow-hidden rounded-2xl border border-slate-700 bg-slate-950">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={posterUrl}
-              alt="Pratinjau Poster Sesi Plogging JogGing"
-              width={240}
-              height={426}
-              className="aspect-[9/16] w-full object-cover"
-            />
+        {data && (
+          <div className="space-y-4">
+            {/* Minimal single-strip session summary */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs tabular-nums">
+              <span className="text-base font-extrabold text-emerald-600">
+                +{formatNumberId(data.pointsEarned)} poin
+              </span>
+              <span className="text-slate-600">
+                {formatNumberId(data.distanceKm, 2)} km • {formatNumberId(data.weightKg, 2)} kg •{" "}
+                {formatNumberId(data.co2ReducedKg, 2)} kg CO2e
+              </span>
+              {(data.hasVest || data.passedHotspot) && (
+                <div className="flex w-full flex-wrap gap-1.5 pt-1">
+                  {data.hasVest && (
+                    <Badge variant="default">
+                      <ShieldCheck className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                      Vest +10%
+                    </Badge>
+                  )}
+                  {data.passedHotspot && (
+                    <Badge variant="red">
+                      <Flame className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                      Hotspot 1,5x
+                    </Badge>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <Tabs defaultValue="poster">
+              <TabsList>
+                <TabsTrigger value="poster">Poster Visual</TabsTrigger>
+                <TabsTrigger value="text">Ringkasan Teks</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="poster" className="space-y-3">
+                {posterUrl && (
+                  <div className="mx-auto w-full max-w-[210px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-xs">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={posterUrl}
+                      alt="Pratinjau poster sesi plogging JogGing 1080x1920"
+                      width={210}
+                      height={373}
+                      className="aspect-[9/16] w-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  <Button size="lg" onClick={() => void handleSharePoster()}>
+                    <Share2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    <span>Bagikan</span>
+                  </Button>
+                  <Button variant="outline" size="lg" onClick={handleDownloadPoster}>
+                    <Download className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    <span>Unduh PNG</span>
+                  </Button>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="text" className="space-y-3">
+                <pre className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-sans text-xs leading-relaxed text-slate-800">
+                  {summaryText}
+                </pre>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button size="lg" onClick={() => void handleShareText()}>
+                    <MessageCircle className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    <span>Bagikan WA</span>
+                  </Button>
+                  <Button variant="outline" size="lg" onClick={() => void handleCopyText()}>
+                    {copiedText ? (
+                      <Check className="h-4 w-4 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    )}
+                    <span>{copiedText ? "Tersalin" : "Salin Teks"}</span>
+                  </Button>
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+              <Button variant="outline" size="lg" onClick={() => onOpenChange(false)}>
+                Selesai
+              </Button>
+              <Button asChild variant="secondary" size="lg">
+                <Link href="/home">
+                  <Home className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  <span>Ke Beranda</span>
+                </Link>
+              </Button>
+            </div>
           </div>
         )}
-
-        <div className="flex flex-col gap-2">
-          <Button size="lg" className="w-full" onClick={() => void handleShare()}>
-            <Share2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            <span>Bagikan ke IG Story / WA</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full border-slate-700 bg-slate-800 text-white hover:bg-slate-700 hover:text-white"
-            onClick={handleDownload}
-          >
-            <Download className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            <span>Unduh Poster (PNG)</span>
-          </Button>
-        </div>
       </DialogContent>
     </Dialog>
   );

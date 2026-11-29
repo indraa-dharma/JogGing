@@ -4,16 +4,20 @@ import { connection } from "next/server";
 import { getCurrentProfile } from "@/actions/auth";
 import { listEvents } from "@/actions/community";
 import { getMonthlyRewardsShowcase, getMyLeaderboardRank } from "@/actions/leaderboard";
+import { listMoments } from "@/actions/moments";
+import { getMyPloggingSessions } from "@/actions/plogging";
 import { HomeDashboardClient } from "@/components/plogger/HomeDashboardClient";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function HomeContent() {
   await connection();
-  const [profileRes, rankRes, eventsRes, rewardsRes] = await Promise.all([
+  const [profileRes, rankRes, eventsRes, rewardsRes, momentsRes, sessionsRes] = await Promise.all([
     getCurrentProfile(),
     getMyLeaderboardRank(),
     listEvents({ upcomingOnly: true }),
     getMonthlyRewardsShowcase(),
+    listMoments(15),
+    getMyPloggingSessions(5),
   ]);
 
   if (profileRes.error || !profileRes.data) {
@@ -26,6 +30,8 @@ async function HomeContent() {
       rankInfo={rankRes.data}
       events={eventsRes.data ?? []}
       rewards={rewardsRes.data ?? []}
+      moments={momentsRes.data ?? []}
+      recentSessions={sessionsRes.data ?? []}
     />
   );
 }

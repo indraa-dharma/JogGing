@@ -18,6 +18,9 @@ import {
 import { toast } from "sonner";
 import { joinEvent } from "@/actions/community";
 import type { PublicRewardShowcase } from "@/actions/leaderboard";
+import type { MomentFeedItem } from "@/actions/moments";
+import { JogGingAssistantWidget } from "@/components/plogger/JogGingAssistantWidget";
+import { MomentsGallerySection } from "@/components/plogger/MomentsGallerySection";
 import { JogGingLogo } from "@/components/shared/JogGingLogo";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -43,6 +46,7 @@ import type { Database } from "@/types/database.types";
 
 type UserRow = Database["public"]["Tables"]["users"]["Row"];
 type EventRow = Database["public"]["Tables"]["events"]["Row"];
+type SessionRow = Database["public"]["Tables"]["plogging_sessions"]["Row"];
 type MyRankRow = Database["public"]["Functions"]["get_my_leaderboard_rank"]["Returns"][number];
 
 interface HomeDashboardClientProps {
@@ -50,6 +54,8 @@ interface HomeDashboardClientProps {
   rankInfo: MyRankRow | null;
   events: EventRow[];
   rewards: PublicRewardShowcase[];
+  moments: MomentFeedItem[];
+  recentSessions: SessionRow[];
 }
 
 export function HomeDashboardClient({
@@ -57,6 +63,8 @@ export function HomeDashboardClient({
   rankInfo,
   events,
   rewards,
+  moments,
+  recentSessions,
 }: HomeDashboardClientProps) {
   const [district, setDistrict] = useState<string>("ALL");
   const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set());
@@ -265,6 +273,15 @@ export function HomeDashboardClient({
           <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={2} aria-hidden="true" />
         </Link>
 
+        {/* Galeri Momen (placed right above Agenda Plogging DIY) */}
+        <MomentsGallerySection
+          currentUserId={profile.id}
+          currentUserShortName={firstName}
+          currentUserAvatarUrl={profile.avatar_url}
+          initialMoments={moments}
+          recentSessions={recentSessions}
+        />
+
         {/* Agenda DIY */}
         <section aria-label="Agenda plogging DIY" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -363,6 +380,9 @@ export function HomeDashboardClient({
           )}
         </section>
       </main>
+
+      {/* Floating Chatbot AI Asisten JogGing */}
+      <JogGingAssistantWidget />
     </div>
   );
 }

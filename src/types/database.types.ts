@@ -245,6 +245,42 @@ export type Database = {
           },
         ]
       }
+      moment_likes: {
+        Row: {
+          created_at: string
+          id: string
+          moment_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          moment_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          moment_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moment_likes_moment_id_fkey"
+            columns: ["moment_id"]
+            isOneToOne: false
+            referencedRelation: "plogging_moments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moment_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       monthly_winner_audits: {
         Row: {
           audit_status: string
@@ -289,6 +325,80 @@ export type Database = {
           },
           {
             foreignKeyName: "monthly_winner_audits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plogging_moments: {
+        Row: {
+          caption: string
+          created_at: string
+          distance_km: number | null
+          drop_off_id: string | null
+          event_id: string | null
+          id: string
+          likes_count: number
+          location_label: string
+          photo_url: string
+          session_id: string | null
+          user_id: string
+          weight_kg: number | null
+        }
+        Insert: {
+          caption: string
+          created_at?: string
+          distance_km?: number | null
+          drop_off_id?: string | null
+          event_id?: string | null
+          id?: string
+          likes_count?: number
+          location_label: string
+          photo_url: string
+          session_id?: string | null
+          user_id: string
+          weight_kg?: number | null
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          distance_km?: number | null
+          drop_off_id?: string | null
+          event_id?: string | null
+          id?: string
+          likes_count?: number
+          location_label?: string
+          photo_url?: string
+          session_id?: string | null
+          user_id?: string
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plogging_moments_drop_off_id_fkey"
+            columns: ["drop_off_id"]
+            isOneToOne: false
+            referencedRelation: "drop_off_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plogging_moments_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plogging_moments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "plogging_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plogging_moments_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"

@@ -11,6 +11,7 @@ import {
   MapPin,
   Pause,
   Play,
+  PlayCircle,
   Radio,
   RotateCcw,
   Trash2,
@@ -19,6 +20,7 @@ import { toast } from "sonner";
 import type { MapDropOffPin } from "@/actions/map";
 import { submitPloggingSession, type SubmittedSessionResult } from "@/actions/plogging";
 import { CheckOutModal } from "@/components/tracker/CheckOutModal";
+import { PloggingFlowSimulationDialog } from "@/components/tracker/PloggingFlowSimulationDialog";
 import { SharePosterModal, type SharePosterData } from "@/components/tracker/SharePosterModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,6 +90,7 @@ export function PloggingTrackerClient({
 
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [simulationOpen, setSimulationOpen] = useState(false);
   const [posterData, setPosterData] = useState<SharePosterData | null>(null);
   const [posterOpen, setPosterOpen] = useState(false);
   const [offlineQueue, setOfflineQueue] = useState<OfflineQrSessionPayload[]>([]);
@@ -348,6 +351,8 @@ export function PloggingTrackerClient({
       dropOffName: targetPin?.name ?? "Titik Drop-Off DIY",
       routeLatLngs,
       dateIso: result.created_at,
+      hasVest,
+      passedHotspot: Boolean(passedHotspot),
     });
     setPosterOpen(true);
     setStatus("idle");
@@ -566,6 +571,16 @@ export function PloggingTrackerClient({
             <span>Selesai &amp; Setor Sampah</span>
           </Button>
 
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full text-xs font-semibold text-slate-500 hover:text-emerald-700"
+            onClick={() => setSimulationOpen(true)}
+          >
+            <PlayCircle className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+            <span>Lihat simulasi alur setor &amp; poin</span>
+          </Button>
+
           {process.env.NODE_ENV === "development" && targetPin && !isWithinGeofence && (
             <Button
               variant="ghost"
@@ -619,6 +634,9 @@ export function PloggingTrackerClient({
 
       {/* Share Poster 1080x1920 Modal */}
       <SharePosterModal open={posterOpen} onOpenChange={setPosterOpen} data={posterData} />
+
+      {/* Interactive Flow Simulation Dialog */}
+      <PloggingFlowSimulationDialog open={simulationOpen} onOpenChange={setSimulationOpen} />
     </div>
   );
 }

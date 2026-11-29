@@ -72,6 +72,12 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
+
+  // API routes return JSON 401/403 directly instead of HTML redirects
+  if (pathname.startsWith("/api/")) {
+    return response;
+  }
+
   const isPublic = matchesPrefix(pathname, PUBLIC_PATHS);
 
   if (!user) {

@@ -20,7 +20,7 @@ import { toast } from "sonner";
 import type { MapDropOffPin } from "@/actions/map";
 import { submitPloggingSession, type SubmittedSessionResult } from "@/actions/plogging";
 import { CheckOutModal } from "@/components/tracker/CheckOutModal";
-import { PloggingFlowSimulationDialog } from "@/components/tracker/PloggingFlowSimulationDialog";
+import { SimulationQRModal } from "@/components/tracker/SimulationQRModal";
 import { SharePosterModal, type SharePosterData } from "@/components/tracker/SharePosterModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -636,7 +636,7 @@ export function PloggingTrackerClient({
       <SharePosterModal open={posterOpen} onOpenChange={setPosterOpen} data={posterData} />
 
       {/* Interactive Flow Simulation Dialog */}
-      <PloggingFlowSimulationDialog open={simulationOpen} onOpenChange={setSimulationOpen} />
+      <SimulationQRModal open={simulationOpen} onOpenChange={setSimulationOpen} />
     </div>
   );
 }

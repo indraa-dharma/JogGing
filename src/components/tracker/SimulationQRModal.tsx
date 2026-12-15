@@ -13,8 +13,8 @@ const DEMO_QR = "https://jog-ging.vercel.app/simulasi-qr?box=JG-BOX-01&loc=Smart
 
 function parseDropBox(raw: string): DropBox | null {
   try {
-    const url = new URL(raw, "https://jog-ging.vercel.app");
-    if (url.origin !== "https://jog-ging.vercel.app" || url.pathname !== "/simulasi-qr") return null;
+    const url = new URL(raw.trim(), "https://jog-ging.vercel.app");
+    if (url.pathname.replace(/\/$/, "") !== "/simulasi-qr") return null;
     const p = url.searchParams;
     const number = (key: string, fallback: number) => {
       const value = Number(p.get(key));
